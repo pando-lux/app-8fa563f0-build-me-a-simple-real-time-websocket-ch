@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat Room</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Join Screen */
+  .join-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+  }
+  .join-box {
+    background: #16213e;
+    border-radius: 12px;
+    padding: 40px;
+    width: 360px;
+    max-width: 90vw;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  }
+  .join-box h1 {
+    text-align: center;
+    margin-bottom: 8px;
+    font-size: 24px;
+    color: #e94560;
+  }
+  .join-box p {
+    text-align: center;
+    color: #8892b0;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+  .join-box label {
+    display: block;
+    font-size: 13px;
+    color: #8892b0;
+    margin-bottom: 4px;
+  }
+  .join-box input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #0f3460;
+    border-radius: 8px;
+    background: #1a1a2e;
+    color: #eee;
+    font-size: 15px;
+    margin-bottom: 16px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .join-box input:focus { border-color: #e94560; }
+  .join-box button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #e94560;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .join-box button:hover { background: #d63851; }
+
+  /* Chat Screen */
+  .chat-screen {
+    display: none;
+    height: 100vh;
+    flex-direction: column;
+  }
+  .chat-screen.active { display: flex; }
+  .join-screen.hidden { display: none; }
+
+  /* Header */
+  .chat-header {
+    background: #16213e;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #0f3460;
+    flex-shrink: 0;
+  }
+  .chat-header .room-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: #e94560;
+  }
+  .chat-header .leave-btn {
+    background: none;
+    border: 1px solid #e94560;
+    color: #e94560;
+    padding: 6px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all .2s;
+  }
+  .chat-header .leave-btn:hover { background: #e94560; color: #fff; }
+
+  /* Main area */
+  .chat-main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* Messages */
+  .messages-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: #0f3460; border-radius: 3px; }
+
+  .msg {
+    margin-bottom: 12px;
+    max-width: 75%;
+  }
+  .msg.own { margin-left: auto; }
+  .msg .msg-header {
+    font-size: 12px;
+    color: #8892b0;
+    margin-bottom: 2px;
+    display: flex;
+    gap: 8px;
+  }
+  .msg.own .msg-header { justify-content: flex-end; }
+  .msg .msg-header .msg-user { color: #e94560; font-weight: 600; }
+  .msg.own .msg-header .msg-user { color: #53d0ec; }
+  .msg .msg-body {
+    background: #16213e;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border-top-left-radius: 4px;
+    font-size: 14px;
+    line-height: 1.5;
+    word-wrap: break-word;
+  }
+  .msg.own .msg-body {
+    background: #0f3460;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 4px;
+  }
+
+  .system-msg {
+    text-align: center;
+    color: #8892b0;
+    font-size: 13px;
+    margin: 8px 0;
+    font-style: italic;
+  }
+
+  /* Input */
+  .chat-input {
+    padding: 12px 16px;
+    background: #16213e;
+    border-top: 1px solid #0f3460;
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .chat-input input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid #0f3460;
+    border-radius: 8px;
+    background: #1a1a2e;
+    color: #eee;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .chat-input input:focus { border-color: #e94560; }
+  .chat-input button {
+    padding: 10px 20px;
+    background: #e94560;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background .2s;
+  }
+  .chat-input button:hover { background: #d63851; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 200px;
+    background: #16213e;
+    border-left: 1px solid #0f3460;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .sidebar h3 {
+    padding: 14px 16px;
+    font-size: 14px;
+    color: #8892b0;
+    border-bottom: 1px solid #0f3460;
+  }
+  .user-list {
+    list-style: none;
+    padding: 8px 0;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .user-list li {
+    padding: 6px 16px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .user-list li::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: #4ecca3;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .user-list li.me { color: #53d0ec; font-weight: 600; }
+
+  /* Mobile */
+  @media (max-width: 640px) {
+    .sidebar { display: none; }
+    .msg { max-width: 90%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="join-screen" id="joinScreen">
+  <div class="join-box">
+    <h1>Chat Room</h1>
+    <p>Enter your name and a room to join</p>
+    <label for="username">Username</label>
+    <input type="text" id="username" placeholder="Your name" maxlength="30" autocomplete="off">
+    <label for="room">Room</label>
+    <input type="text" id="room" placeholder="Room name" maxlength="50" autocomplete="off">
+    <button id="joinBtn">Join Room</button>
+  </div>
+</div>
+
+<div class="chat-screen" id="chatScreen">
+  <div class="chat-header">
+    <span class="room-name" id="roomTitle"></span>
+    <button class="leave-btn" id="leaveBtn">Leave</button>
+  </div>
+  <div class="chat-main">
+    <div class="messages-area">
+      <div class="messages" id="messages"></div>
+      <div class="chat-input">
+        <input type="text" id="msgInput" placeholder="Type a message..." maxlength="1000" autocomplete="off">
+        <button id="sendBtn">Send</button>
+      </div>
+    </div>
+    <div class="sidebar">
+      <h3>Online (<span id="userCount">0</span>)</h3>
+      <ul class="user-list" id="userList"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  let ws = null;
+  let currentUser = '';
+  let currentRoom = '';
+
+  const joinScreen = document.getElementById('joinScreen');
+  const chatScreen = document.getElementById('chatScreen');
+  const usernameInput = document.getElementById('username');
+  const roomInput = document.getElementById('room');
+  const joinBtn = document.getElementById('joinBtn');
+  const leaveBtn = document.getElementById('leaveBtn');
+  const roomTitle = document.getElementById('roomTitle');
+  const messagesDiv = document.getElementById('messages');
+  const msgInput = document.getElementById('msgInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const userList = document.getElementById('userList');
+  const userCount = document.getElementById('userCount');
+
+  function formatTime(ts) {
+    const d = new Date(ts);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function scrollToBottom() {
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  function appendMessage(username, text, timestamp, isOwn) {
+    const div = document.createElement('div');
+    div.className = 'msg' + (isOwn ? ' own' : '');
+    div.innerHTML =
+      '<div class="msg-header">' +
+        '<span class="msg-user">' + escapeHtml(username) + '</span>' +
+        '<span>' + formatTime(timestamp) + '</span>' +
+      '</div>' +
+      '<div class="msg-body">' + escapeHtml(text) + '</div>';
+    messagesDiv.appendChild(div);
+    scrollToBottom();
+  }
+
+  function appendSystem(text) {
+    const div = document.createElement('div');
+    div.className = 'system-msg';
+    div.textContent = text;
+    messagesDiv.appendChild(div);
+    scrollToBottom();
+  }
+
+  function updateUsers(users) {
+    userCount.textContent = users.length;
+    userList.innerHTML = '';
+    users.forEach(function(u) {
+      const li = document.createElement('li');
+      if (u === currentUser) li.className = 'me';
+      li.textContent = u;
+      userList.appendChild(li);
+    });
+  }
+
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(proto + '//' + location.host + '/ws');
+
+    ws.onopen = function() {
+      ws.send(JSON.stringify({
+        type: 'join',
+        username: currentUser,
+        room: currentRoom
+      }));
+    };
+
+    ws.onmessage = function(e) {
+      let data;
+      try { data = JSON.parse(e.data); } catch { return; }
+
+      if (data.type === 'message') {
+        appendMessage(data.username, data.text, data.timestamp, data.username === currentUser);
+      } else if (data.type === 'join') {
+        appendSystem(data.username + ' joined the room');
+      } else if (data.type === 'leave') {
+        appendSystem(data.username + ' left the room');
+      } else if (data.type === 'users') {
+        updateUsers(data.users);
+      } else if (data.type === 'history') {
+        data.messages.forEach(function(msg) {
+          if (msg.type === 'message') {
+            appendMessage(msg.username, msg.text, msg.timestamp, msg.username === currentUser);
+          }
+        });
+      }
+    };
+
+    ws.onclose = function() {
+      appendSystem('Disconnected from server');
+    };
+  }
+
+  function joinRoom() {
+    const username = usernameInput.value.trim();
+    const room = roomInput.value.trim();
+    if (!username || !room) return;
+
+    currentUser = username;
+    currentRoom = room;
+
+    joinScreen.classList.add('hidden');
+    chatScreen.classList.add('active');
+    roomTitle.textContent = '#' + room;
+    messagesDiv.innerHTML = '';
+
+    connect();
+    msgInput.focus();
+  }
+
+  function sendMessage() {
+    const text = msgInput.value.trim();
+    if (!text || !ws || ws.readyState !== 1) return;
+    ws.send(JSON.stringify({ type: 'message', text: text }));
+    msgInput.value = '';
+  }
+
+  function leaveRoom() {
+    if (ws) { ws.close(); ws = null; }
+    joinScreen.classList.remove('hidden');
+    chatScreen.classList.remove('active');
+    messagesDiv.innerHTML = '';
+    updateUsers([]);
+  }
+
+  joinBtn.addEventListener('click', joinRoom);
+  sendBtn.addEventListener('click', sendMessage);
+  leaveBtn.addEventListener('click', leaveRoom);
+
+  usernameInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') roomInput.focus();
+  });
+  roomInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') joinRoom();
+  });
+  msgInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') sendMessage();
+  });
+})();
+</script>
+</body>
+</html>
